@@ -2,7 +2,7 @@
 
 | 电脑系统 / System | 下载 / Download |
 | --- | --- |
-| macOS 26+ · Apple 芯片 / Apple silicon | [TB.5.3 正式版 ZIP](https://github.com/MushroomKiiing/LyricsX-TB/releases/download/v2.0.43-tb.5.3/LyricsX-TB-2.0.43-tb.5.3-arm64.zip) |
+| macOS 26+ · Apple 芯片 / Apple silicon | [TB.5.4 正式版 ZIP](https://github.com/MushroomKiiing/LyricsX-TB/releases/download/v2.0.43-tb.5.4/LyricsX-TB-2.0.43-tb.5.4-arm64.zip) |
 
 1. 在浏览器下载列表或 Finder「下载」中找到文件。只需上表的软件 ZIP。「Source code」是供开发者使用的源码。
 2. 解压 ZIP，把 **LyricsX TB.app** 拖到「应用程序」，再双击 `.app`。下载或解压不会自动安装。如果浏览器已自动解压，在下载目录直接找 `.app`。

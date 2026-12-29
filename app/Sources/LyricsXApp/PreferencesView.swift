@@ -560,7 +560,7 @@ struct PreferencesView: View {
                 Text(model.touchBar.status).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 14).padding(.bottom, 10)
             }
             SettingsCard(title: "全宽与普通模式") {
-                SettingToggle(title: "闲置后自动全宽", detail: "点按全宽歌词或两侧空白，切回歌词与右侧系统控制条；闲置后恢复全宽。", value: $p.touchBarAutoFullWidth)
+                SettingToggle(title: "闲置后自动全宽", detail: "点按原文、译文或空白可显示控制条。超时仍在操作时，松手后恢复全宽。", value: $p.touchBarAutoFullWidth)
                     .disabled(!p.touchBarEnabled || !model.touchBar.supportsFullWidth)
                 if p.touchBarAutoFullWidth {
                     SettingSlider(title: "恢复全宽的等待时间", detail: "从普通歌词模式返回全宽的等待秒数。", value: $p.touchBarIdleSeconds, range: 1...15, step: 1, suffix: " 秒")

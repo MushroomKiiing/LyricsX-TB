@@ -68,7 +68,9 @@ import LyricsXCore
         host.addSubview(wrapper); wrapper.addSubview(view)
         view.fillsTouchBar = true; view.expandsToHost = true
         #expect(view.intrinsicContentSize.width == 988)
-        for x in [CGFloat(1), CGFloat(494), CGFloat(987)] {
+        view.update("Original", playing: true, translation: "译文", showsTranslation: true)
+        for x in [CGFloat(1), 240, 494, 745, 987] {
+            #expect(view.hitTest(.init(x: x, y: 15)) === view)
             let event = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: .init(x: x, y: 15), modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
             #expect(view.cell!.hitTest(for: event, in: view.bounds, of: view).contains(.trackableArea))
         }
@@ -77,7 +79,31 @@ import LyricsXCore
         var idle = TouchBarIdleState(); idle.yieldControls(at: 10)
         #expect(!idle.shouldReturnToLyrics(at: 14.99))
         #expect(idle.shouldReturnToLyrics(at: 15))
-        idle.touch(at: 14, down: true)
+        idle.touch(down: true)
         #expect(!idle.shouldReturnToLyrics(at: 30))
+    }
+    @Test func deadlineWaitsForLiftWithoutRestarting() {
+        var state = TouchBarIdleState()
+        state.yieldControls(at: 10)
+        state.touch(down: true)
+        #expect(!state.shouldReturnToLyrics(at: 14, delay: 3))
+        state.touch(down: false)
+        #expect(state.shouldReturnToLyrics(at: 14, delay: 3))
+        state.yieldControls(at: 20)
+        state.touch(down: true)
+        state.touch(down: false)
+        #expect(!state.shouldReturnToLyrics(at: 22, delay: 3))
+        #expect(state.shouldReturnToLyrics(at: 23, delay: 3))
+    }
+    @Test func systemVolumeDragWithoutDeliveredTouches() {
+        var state = TouchBarIdleState()
+        state.yieldControls(at: 10)
+        state.sampleVolume(0.1, at: 10)
+        for tick in 1...20 {
+            let now = 10 + Double(tick) / 4
+            state.sampleVolume(Float(tick) / 25, at: now)
+            #expect(!state.shouldReturnToLyrics(at: now, delay: 1))
+        }
+        #expect(state.shouldReturnToLyrics(at: 15.5, delay: 1))
     }
 }

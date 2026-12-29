@@ -1,17 +1,52 @@
 // SPDX-License-Identifier: MPL-2.0
 import AppKit
 import CoreGraphics
+import CoreAudio
+import AudioToolbox
 import Observation
 import LyricsXCore
 
 struct TouchBarIdleState {
     var showingControls = false
     var fingerDown = false
-    var lastTouch = 0.0
-    mutating func yieldControls(at now: Double) { showingControls = true; fingerDown = false; lastTouch = now }
-    mutating func touch(at now: Double, down: Bool) { lastTouch = now; fingerDown = down }
+    private var openedAt = 0.0
+    private var lastVolume: Float?
+    private var volumeChangedAt = -Double.infinity
+
+    mutating func yieldControls(at now: Double) {
+        self = Self()
+        showingControls = true
+        openedAt = now
+    }
+    mutating func touch(down: Bool) { fingerDown = down }
+    mutating func sampleVolume(_ volume: Float?, at now: Double) {
+        guard let volume else { return }
+        if let lastVolume, lastVolume != volume { volumeChangedAt = now }
+        lastVolume = volume
+    }
     func shouldReturnToLyrics(at now: Double, delay: Double = 5) -> Bool {
-        showingControls && !fingerDown && now - lastTouch >= delay
+        showingControls && !fingerDown && now - openedAt >= delay && now - volumeChangedAt >= 0.45
+    }
+}
+
+// The system Control Strip can own a drag without forwarding direct touches.
+// Read only output gain during the temporary controls presentation.
+private enum OutputGain {
+    static func current() -> Float? {
+        var device = AudioDeviceID(0)
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device) == noErr,
+              device != kAudioObjectUnknown else { return nil }
+        address.mScope = kAudioObjectPropertyScopeOutput
+        for selector in [kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioDevicePropertyVolumeScalar] {
+            address.mSelector = selector
+            var value: Float32 = 0
+            size = UInt32(MemoryLayout<Float32>.size)
+            if AudioObjectGetPropertyData(device, &address, 0, nil, &size, &value) == noErr { return value }
+        }
+        return nil
     }
 }
 
@@ -163,11 +198,12 @@ final class LyricButtonCell: NSButtonCell {
             // This was a settings/lifecycle removal, not a user tracking a
             // system control. Re-enabling must be allowed to present again.
             presentedFullWidth = nil
+            idle.touch(down: false)
         }
         updateAnimation()
         updateStatus()
     }
-    private func schedulePresentation() {
+    private func schedulePresentation(immediate: Bool = false) {
         guard eligible, managesSystemTouchBar, let tray else { return }
         if model?.preferences.touchBarAutoFullWidth == true && idle.showingControls && presentedFullWidth == false && !bar.isVisible { return }
         guard !bar.isVisible || presentedFullWidth != wantsFullWidth else { return }
@@ -184,16 +220,23 @@ final class LyricButtonCell: NSButtonCell {
             if self.bridge.present(self.bar, itemIdentifier: Self.trayID, fullWidth: full) { self.presentedFullWidth = full }
             self.render(); self.updateAnimation(); self.updateStatus()
         }
-        pending = work; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+        pending = work
+        if immediate { work.perform() }
+        else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work) }
     }
     private func recover() {
         guard isRunning, let p = model?.preferences else { return }
         let now = ProcessInfo.processInfo.systemUptime
         if eligible {
-            if p.touchBarAutoFullWidth && idle.showingControls && !bar.isVisible && managesSystemTouchBar {
-                idle.lastTouch = now
-            } else if p.touchBarAutoFullWidth && idle.shouldReturnToLyrics(at: now, delay: p.touchBarIdleSeconds) {
-                idle.showingControls = false; showingNormalControls = false; schedulePresentation()
+            if p.touchBarAutoFullWidth && idle.showingControls && presentedFullWidth == false {
+                idle.sampleVolume(OutputGain.current(), at: now)
+                // Never dismiss the system slider while it owns the bar.
+                // Decide and present on the same main-loop turn.
+                if bar.isVisible && idle.shouldReturnToLyrics(at: now, delay: p.touchBarIdleSeconds) {
+                    idle.showingControls = false
+                    showingNormalControls = false
+                    schedulePresentation(immediate: true)
+                }
             } else if !bar.isVisible && now - lastAttempt > 2 { schedulePresentation() }
         }
         updateAnimation()
@@ -201,9 +244,13 @@ final class LyricButtonCell: NSButtonCell {
     }
     private func observeTouch(_ event: NSEvent) {
         guard eligible, model?.preferences.touchBarAutoFullWidth == true else { return }
-        let down = !event.touches(matching: .touching, in: nil).isEmpty
-        idle.touch(at: ProcessInfo.processInfo.systemUptime, down: down)
-        if !down && !idle.showingControls { showNormalLyrics() }
+        let direct = event.touches(matching: .any, in: nil).filter { $0.type == .direct }
+        guard !direct.isEmpty else { return }
+        let down = direct.contains { $0.phase.intersection(.touching).isEmpty == false }
+        idle.touch(down: down)
+        if !down && !idle.showingControls && direct.contains(where: { $0.phase == .ended }) {
+            showNormalLyrics()
+        }
     }
     @objc func showLyrics() {
         guard eligible else { return }
@@ -211,6 +258,7 @@ final class LyricButtonCell: NSButtonCell {
     }
     func showNormalLyrics() {
         guard eligible, model?.preferences.touchBarAutoFullWidth == true else { return }
+        guard !idle.showingControls else { return }
         idle.yieldControls(at: ProcessInfo.processInfo.systemUptime)
         showingNormalControls = true; schedulePresentation(); updateStatus()
     }
@@ -350,7 +398,18 @@ final class LyricView: NSButton {
         preferredWidth = width
         invalidateIntrinsicContentSize()
     }
-    // Let NSButton handle the remote Touch Bar tracking and lift-off action.
+    // Both text columns and the gap are one control. Use direct lift-off
+    // when available and keep NSButton action for remote modal hosts.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard fillsTouchBar, isEnabled, !isHidden, frame.contains(point) else { return super.hitTest(point) }
+        return self
+    }
+    override func touchesEnded(with event: NSEvent) {
+        super.touchesEnded(with: event)
+        guard fillsTouchBar, event.touches(matching: .touching, in: nil).isEmpty,
+              !event.touches(matching: .ended, in: self).isEmpty else { return }
+        activateLyrics()
+    }
     // Raw NSView touches callbacks are not delivered on all system-modal hosts.
     @objc private func activateLyrics() { onActivate?() }
     var displayedTranslation: String? {

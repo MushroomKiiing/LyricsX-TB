@@ -186,20 +186,20 @@ private struct GuideMotionTestHost: View {
 
     @Test func build279IntroducesTouchBarOnceWithoutEnablingItOrChangingExistingSettings() throws {
         let current = ["touchBar43", "backgroundTouchBar43"]
-        #expect(GuideContent.revision == "compact-guide-tb53")
+        #expect(GuideContent.revision == "touch-priority-tb54")
         #expect(GuideContent.release43Pages.map(\.id) == current)
         #expect(GuideContent.displayUpdates(after: "2.0.42").map(\.id) == current)
         #expect(GuideContent.displayUpdates(after: "2.0.43").map(\.id) == current)
         #expect(GuideContent.displayUpdates(after: "2.0.41").map(\.id) == current + ["globalOffset42", "startup42"])
         #expect(GuideContent.release43Pages.allSatisfy { $0.subtitle.contains("设置 →") && $0.points.count <= 2 })
-        #expect(GuideContent.release43Pages.last?.points.joined().contains("使用说明") == true)
+        #expect(GuideContent.release43Pages.last?.points.joined().contains("松手") == true)
         #expect(GuideContent.release43Pages.first?.points.joined().contains("macOS 26") == true)
         #expect(GuideContent.manual.first { $0.id == "touchbar" }?.points.joined().contains("自动全宽") == true)
         #expect(GuideContent.tutorial.contains { $0.id == "touchbar" && $0.illustration == "touchBar43" })
-        for previous in ["2.0.42", "2.0.40"] {
+        for previous in ["2.0.43", "2.0.42", "2.0.40"] {
             try fixture { defaults in
                 defaults.set(previous, forKey: "guideLastVersion")
-                defaults.set([previous + ":" + (previous == "2.0.42" ? "global-offset-42" : "lyrics-layout-40")], forKey: "guidePresentedEditions")
+                defaults.set([previous + ":" + (previous == "2.0.43" ? "compact-guide-tb53" : previous == "2.0.42" ? "global-offset-42" : "lyrics-layout-40")], forKey: "guidePresentedEditions")
                 let preferences = Preferences(defaults: defaults)
                 preferences.globalOffsetMilliseconds = 250
                 preferences.overlayVisible = false
@@ -214,7 +214,7 @@ private struct GuideMotionTestHost: View {
                 let presented = defaults.stringArray(forKey: "guidePresentedEditions") ?? []
                 history.didPresent()
                 #expect(defaults.stringArray(forKey: "guidePresentedEditions") == presented)
-                #expect(presented.contains("2.0.43:compact-guide-tb53"))
+                #expect(presented.contains("2.0.43:touch-priority-tb54"))
             }
         }
         try fixture { defaults in
@@ -228,8 +228,8 @@ private struct GuideMotionTestHost: View {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let plist = try #require(PropertyListSerialization.propertyList(from: Data(contentsOf: root.appendingPathComponent("Resources/Info.plist")), format: nil) as? [String: Any])
         #expect(plist["CFBundleShortVersionString"] as? String == GuideContent.version)
-        #expect(plist["CFBundleVersion"] as? String == "279.16")
-        #expect(plist["LyricsXReleaseVersion"] as? String == "2.0.43-TB.5.3")
+        #expect(plist["CFBundleVersion"] as? String == "279.17")
+        #expect(plist["LyricsXReleaseVersion"] as? String == "2.0.43-TB.5.4")
         #expect(plist["LSMinimumSystemVersion"] as? String == "26.0")
     }
 

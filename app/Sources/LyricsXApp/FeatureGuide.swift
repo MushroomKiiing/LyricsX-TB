@@ -47,7 +47,7 @@ struct GuidePage: Identifiable {
 
 enum GuideContent {
     // Changed only when the introduction itself is revised, never for a routine rebuild.
-    static let revision = "compact-guide-tb53"
+    static let revision = "touch-priority-tb54"
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.0.43"
     static let displayVersion = Bundle.main.object(forInfoDictionaryKey: "LyricsXReleaseVersion") as? String ?? version
     static let tutorial: [GuidePage] = [
@@ -59,7 +59,7 @@ enum GuideContent {
             "适用于配备 Touch Bar 的 MacBook Pro。"], illustration: "touchBar43"),
         .init(id: "fullwidth", title: "全宽切换", subtitle: "设置 → Touch Bar", symbol: "arrow.left.and.right", points: [
             "闲置后可自动显示全宽歌词。",
-            "轻触歌词或空白可显示右侧控制条。"], illustration: "touchBarModes"),
+            "轻触原文、译文或空白可显示控制条。"], illustration: "touchBarModes"),
         .init(id: "translation", title: "双语显示", subtitle: "设置 → 歌词 / Touch Bar", symbol: "character.bubble", points: [
             "Touch Bar 原文与译文左右显示。",
             "翻译可在歌词、Touch Bar 和悬浮窗设置中调整。"], illustration: "touchBarTranslation"),
@@ -121,7 +121,7 @@ enum GuideContent {
             "内置 Touch Bar 的歌词直接在 Touch Bar 设置开启。"], illustration: "releaseFlexbar38"),
         .init(id: "touchbar", title: "Touch Bar", subtitle: "设置 → Touch Bar", symbol: "rectangle.bottomthird.inset.filled", points: [
             "后台显示可在切换应用后保留歌词。",
-            "闲置后可自动全宽，轻触歌词或空白唤回控制条；原文与翻译左右显示。"], illustration: "touchBar43"),
+            "轻触原文、译文或空白可唤回控制条。自动全宽会等操作结束。"], illustration: "touchBar43"),
         .init(id: "privacy", title: "隐私与帮助", subtitle: "设置 → 搜索 / 关于", symbol: "info.circle", points: [
             "歌词搜索会向已启用来源发送歌名、歌手和时长，可自行关闭来源。",
             "可选联网功能附隐私说明；在“关于”可重看入门介绍和本次更新。"], illustration: "manual")
@@ -207,12 +207,12 @@ enum GuideContent {
             "改善部分 QQ 音乐歌词的读取、搜索与封面显示；修复缓存文件变化及异常设置值引起的显示问题。"], illustration: "conversion"))
     ]
     static let release43Pages: [GuidePage] = [
-        .init(id: "touchBar43", title: "Touch Bar 歌词", subtitle: "TB.5.3 · 设置 → Touch Bar", symbol: "rectangle.bottomthird.inset.filled", points: [
-            "支持后台、自动全宽与左右翻译。新安装时由你选择开启。",
+        .init(id: "touchBar43", title: "Touch Bar 歌词", subtitle: "TB.5.4 · 设置 → Touch Bar", symbol: "rectangle.bottomthird.inset.filled", points: [
+            "点按原文、译文或空白均可显示控制条。",
             "本版要求 macOS 26 或更新系统。"], illustration: "touchBar43"),
-        .init(id: "backgroundTouchBar43", title: "介绍更简短，说明随时查", subtitle: "TB.5.3 · 设置 → 使用说明", symbol: "book.closed", points: [
-            "首次介绍为 7 页图文，使用简短的陈述句。",
-            "“使用说明”的 17 个主题均缩成两句，并保留操作路径与配图。"], illustration: "manual")
+        .init(id: "backgroundTouchBar43", title: "操作优先", subtitle: "TB.5.4 · 设置 → Touch Bar", symbol: "book.closed", points: [
+            "调节音量时暂缓恢复全宽。",
+            "超时后，松手即可恢复全宽。"], illustration: "touchBarModes")
     ]
     static let release42Pages: [GuidePage] = [
         .init(id: "globalOffset42", title: "通用歌词偏移", subtitle: "新增 · 设置 → 歌词同步", symbol: "slider.horizontal.3", points: [

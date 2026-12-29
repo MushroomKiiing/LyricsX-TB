@@ -1,6 +1,12 @@
 # 更新记录 / Changelog
 
-## TB.5.3 · 当前版本
+## TB.5.4 · 当前版本
+
+轻触原文、译文或空白可显示控制条。超时仍在调节音量时，操作结束后再恢复全宽。
+
+Tap either lyric column or the gap to show controls. Full-width lyrics wait for an active volume adjustment to finish.
+
+## TB.5.3 · 使用说明
 
 使用说明的 17 个主题改为两句短说明，保留设置路径与配图。首次介绍为 7 页。
 

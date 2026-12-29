@@ -67,7 +67,7 @@ enum SettingsSearchIndex {
         .init(section: .touchBar, title: "在 Touch Bar 上显示歌词", detail: "使用 MacBook Pro 内置 Touch Bar 显示当前歌词。关闭后立即恢复系统原有内容。", keywords: ""),
         .init(section: .touchBar, title: "后台显示", detail: "切到其他应用后继续显示歌词，并保留气泡图标入口。", keywords: ""),
         .init(section: .touchBar, title: "全宽与普通模式", detail: "查看对应设置。", keywords: ""),
-        .init(section: .touchBar, title: "闲置后自动全宽", detail: "点按全宽歌词或两侧空白，切回歌词与右侧系统控制条；闲置后恢复全宽。", keywords: "全屏 自动切换"),
+        .init(section: .touchBar, title: "闲置后自动全宽", detail: "点按原文、译文或空白可显示控制条。超时仍在操作时，松手后恢复全宽。", keywords: "全屏 自动切换"),
         .init(section: .touchBar, title: "恢复全宽的等待时间", detail: "从普通歌词模式返回全宽的等待秒数。", keywords: "1–15 秒 延迟 闲置 时间 全屏"),
         .init(section: .touchBar, title: "固定全宽显示", detail: "占用整条 Touch Bar 并居中显示歌词；关闭后左侧显示歌词、右侧保留系统控制条。", keywords: "全屏 居中"),
         .init(section: .touchBar, title: "文字与翻译", detail: "查看对应设置。", keywords: ""),
